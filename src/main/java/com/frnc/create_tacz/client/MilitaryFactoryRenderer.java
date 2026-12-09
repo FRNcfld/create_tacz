@@ -54,20 +54,21 @@ public class MilitaryFactoryRenderer extends SafeBlockEntityRenderer<MilitaryFac
         // 少了这一段，在 Flywheel 不生效的环境里（老显卡、关掉后端等）旋转件会整个消失 ——
         // 机壳和玻璃还在，只有传动轴、卡盘和子弹不见了，而且不报任何错。
         //
-        // 角度取自方块实体的 renderAngle，与 visual 用的是同一个来源，
-        // 所以开关 Flywheel 看到的是同一种转速。
+        // 输入轴用 Create 的标准角度公式（含位置偏移），与相邻传动杆同相位；
+        // 展示组用方块实体的手工角度。开关 Flywheel 看到的转速一致。
         // kineticRotationTransform 接受显式角度，并顺带处理了调试上色与过载红/绿着色。
-        float angle = AngleHelper.rad(be.getRenderAngle());
+        float shaftAngle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), Direction.Axis.Y);
+        float bulletAngle = AngleHelper.rad(be.getRenderAngle());
 
-        // 传动轴轴头：从底面往上的一小截。
+        // 传动轴轴头：1/8 节（2 像素），下半截露在内凹的应力接口外。
         // 模型本身朝上建模，所以不需要 partialFacingVertical 之类的朝向修正。
         SuperByteBuffer shaft = CachedBuffers.partial(ModPartialModels.SHAFT_STUB, be.getBlockState());
-        KineticBlockEntityRenderer.kineticRotationTransform(shaft, be, Direction.Axis.Y, angle, light)
+        KineticBlockEntityRenderer.kineticRotationTransform(shaft, be, Direction.Axis.Y, shaftAngle, light)
                 .renderInto(ms, buffer.getBuffer(RenderType.solid()));
 
         // 展示组：黄铜卡盘 + 子弹（本模组自己的局部模型）
         SuperByteBuffer bullet = CachedBuffers.partial(ModPartialModels.ROTATING_BULLET, be.getBlockState());
-        KineticBlockEntityRenderer.kineticRotationTransform(bullet, be, Direction.Axis.Y, angle, light)
+        KineticBlockEntityRenderer.kineticRotationTransform(bullet, be, Direction.Axis.Y, bulletAngle, light)
                 .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
     }
 }

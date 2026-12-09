@@ -152,7 +152,8 @@ public class MilitaryFactoryBulletsBlockEntity extends KineticBlockEntity
     private boolean working;
 
     /**
-     * 展示用旋转角度（度），<b>仅客户端</b>，不写 NBT 也不同步。
+     * 弹壳展示组的旋转角度（度），<b>仅客户端</b>，不写 NBT 也不同步。
+     * 只在真正加工（{@link #working}）时累计。
      *
      * <p>为什么不放在 visual 里：Flywheel 的 visual 会在区块重渲、资源重载等时机被销毁重建，
      * 实例字段会归零，表现就是子弹突然跳回起点。放在方块实体上还能让
@@ -277,9 +278,13 @@ public class MilitaryFactoryBulletsBlockEntity extends KineticBlockEntity
 
         if (level.isClientSide())
         {
-            // 展示角度只在客户端累计：它是纯视觉量。
+            // 两个角度都只在客户端累计：它们是纯视觉量。
             // 累计必须在这里（每刻都会走的钩子），不能放到 visual 的 update() ——
             // Flywheel 的 update() 只在视觉对象被创建或显式排队时调用，不是周期钩子。
+
+            // 输入轴不再在这里累计角度：它由 visual 的标准旋转实例按 shader/全局时间驱动，
+            // 这样接口处的贴图相位才能和外部传动杆保持一致。
+            // 弹壳展示组仍然手工累计，只在真正加工时转，上限 32 RPM。
             if (working)
                 renderAngle = (renderAngle + getDisplayRpm() * DEGREES_PER_TICK_PER_RPM) % 360f;
 
@@ -372,7 +377,7 @@ public class MilitaryFactoryBulletsBlockEntity extends KineticBlockEntity
         return Math.min(Math.abs(getSpeed()), MAX_DISPLAY_RPM);
     }
 
-    /** 展示角度（度）。visual 与渲染器回退共用这一个来源。 */
+    /** 弹壳展示组的角度（度）。visual 与渲染器回退共用这一个来源。 */
     public float getRenderAngle()
     {
         return renderAngle;

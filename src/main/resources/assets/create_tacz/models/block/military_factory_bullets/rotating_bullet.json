@@ -3,8 +3,8 @@
 	"parent": "block/block",
 	"ambientocclusion": false,
 	"textures": {
-		"bullet": "create_tacz:block/bullet",
-		"particle": "create_tacz:block/bullet"
+		"bullet": "create_tacz:block/military_factory_bullets/bullet",
+		"particle": "create_tacz:block/military_factory_bullets/bullet"
 	},
 	"elements": [
 		{
@@ -16,8 +16,7 @@
 				"east": {"uv": [8, 10.5, 14, 11.5], "texture": "#bullet"},
 				"south": {"uv": [8, 10.5, 14, 11.5], "texture": "#bullet"},
 				"west": {"uv": [8, 10.5, 14, 11.5], "texture": "#bullet"},
-				"up": {"uv": [8, 4, 14, 10], "texture": "#bullet"},
-				"down": {"uv": [8, 4, 14, 10], "texture": "#bullet"}
+				"up": {"uv": [8, 4, 14, 10], "texture": "#bullet"}
 			}
 		},
 		{
@@ -29,7 +28,6 @@
 				"east": {"uv": [4, 0, 7.5, 0.5], "texture": "#bullet"},
 				"south": {"uv": [4, 0, 7.5, 0.5], "texture": "#bullet"},
 				"west": {"uv": [4, 0, 7.5, 0.5], "texture": "#bullet"},
-				"up": {"uv": [8, 0, 11.5, 3.5], "texture": "#bullet"},
 				"down": {"uv": [8, 0, 11.5, 3.5], "texture": "#bullet"}
 			}
 		},

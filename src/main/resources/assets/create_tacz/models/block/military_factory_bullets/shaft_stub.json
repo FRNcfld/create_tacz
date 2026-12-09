@@ -1,0 +1,24 @@
+{
+	"credit": "Create TaCZ - 1/8 drive shaft, following Create's own powered_shaft bottom stub",
+	"parent": "block/block",
+	"textures": {
+		"shaft": "create_tacz:block/military_factory_bullets/shaft",
+		"shaft_top": "create_tacz:block/military_factory_bullets/shaft_top",
+		"particle": "create_tacz:block/military_factory_bullets/shaft"
+	},
+	"elements": [
+		{
+			"comment": "1/8 节传动杆（2 像素高）。接口板底面内凹 1 像素（y1），所以轴的下半段 y0..1 露在接口外，上半段 y1..2 埋在接口板里。顶面仍在接口板内部，因此和 Create 的 powered_shaft 底部轴头一样不画 up 面。",
+			"name": "shaft_stub",
+			"from": [6, 0, 6],
+			"to": [10, 2, 10],
+			"faces": {
+				"north": {"uv": [6, 0, 10, 2], "texture": "#shaft"},
+				"east": {"uv": [6, 0, 10, 2], "rotation": 180, "texture": "#shaft"},
+				"south": {"uv": [6, 0, 10, 2], "texture": "#shaft"},
+				"west": {"uv": [6, 0, 10, 2], "texture": "#shaft"},
+				"down": {"uv": [6, 6, 10, 10], "rotation": 180, "texture": "#shaft_top"}
+			}
+		}
+	]
+}

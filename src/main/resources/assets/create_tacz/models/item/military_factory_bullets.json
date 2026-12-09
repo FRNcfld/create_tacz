@@ -1,5 +1,5 @@
 {
-  "parent": "create_tacz:block/military_factory_bullets",
+  "parent": "create_tacz:block/military_factory_bullets/model",
   "display": {
     "gui": {
       "rotation": [30, 225, 0],

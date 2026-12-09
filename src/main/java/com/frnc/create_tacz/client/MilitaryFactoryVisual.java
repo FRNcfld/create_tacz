@@ -20,25 +20,31 @@ import net.minecraft.core.Direction;
 /**
  * 军工厂：子弹的活动部件。
  *
- * <p>两个旋转件，绕同一根竖直轴以同一速度转：
+ * <p>两个旋转件，绕同一根竖直轴，但由两个不同的角度驱动：
  * <ol>
- *   <li><b>传动轴轴头</b> —— {@code create_tacz:block/shaft_stub}，从底面伸进来的一小截 4×4 轴。
+ *   <li><b>传动轴轴头</b> —— {@code create_tacz:block/military_factory_bullets/shaft_stub}，从底面伸进来的一截
+ *       1/8 节（2 像素）4×4 轴。
  *       Create 的动力方块，传动轴一律由渲染器 / visual 画出来，<b>不是</b>建模进方块模型里的
  *       （见 {@code MechanicalPressRenderer} 把 {@code getRenderedBlockState} 覆写成
  *       {@code shaft(axis)}，{@code CreativeMotorRenderer} 用 {@code SHAFT_HALF}）。
  *       Create 没有短的通用轴局部模型，但它自己的机器也用机器专用的短轴头
  *       （{@code powered_shaft} 就是 2 像素），这里照做；</li>
  *   <li><b>展示组</b> —— 黄铜卡盘 + 一发狙击弹，我们自己的局部模型
- *       {@code create_tacz:block/rotating_bullet}。</li>
+ *       {@code create_tacz:block/military_factory_bullets/rotating_bullet}。</li>
  * </ol>
  *
- * <h2>转速：跟着输入转速走，且只在真正加工时转</h2>
- * <b>不工作时两个旋转件都完全静止</b> —— 通了电但没材料、没锁定配方、或转速不到 16 RPM，
- * 它们都不转。一旦真正在加工，转速就跟着输入转速 1:1 走，上限 32 RPM。
- * 判据是 {@link MilitaryFactoryBulletsBlockEntity#isWorking()}，
- * 具体转速由方块实体算好后通过 {@code getRenderAngle()} 交给这里。
+ * <h2>两个旋转件由不同角度驱动</h2>
+ * <ul>
+ *   <li><b>输入轴</b>直接用 Create 的标准旋转实例：{@code setup(be)} 会写入与相邻传动杆
+ *       相同的<b>位置偏移</b>，速度由 shader 按全局时间积分。这样接口处的贴图相位与
+ *       外部传动杆一致，不会出现接缝/错位。</li>
+ *   <li><b>展示组</b>看 {@code getRenderAngle()}：只在真正加工时累计，
+ *       转速跟着输入 1:1 走，上限 32 RPM。判据是
+ *       {@link MilitaryFactoryBulletsBlockEntity#isWorking()}。</li>
+ * </ul>
+ * 所以"通了电但没材料"时，输入轴在转、弹壳静止 —— 与输入轴的物理直觉一致。
  *
- * <p>"运行中"这一个状态同时驱动了旋转与隐藏式字幕，两者不会各说各话。
+ * <p>展示组的"运行中"状态同时驱动了旋转与隐藏式字幕，两者不会各说各话。
  *
  * <h2>角度为什么要自己算</h2>
  * Create 自带的 {@code SingleAxisRotatingVisual} 每次只调 {@code setup(be, axis, speed)}，
@@ -47,7 +53,9 @@ import net.minecraft.core.Direction;
  * 齿对齐偏移。那样一旦速度变化或断开，角度会<b>整体跳变</b>，因为它和绝对时间成正比。
  *
  * <p>所以这里给 {@code rotationalSpeed} 传 <b>0</b>，把 shader 那套积分让掉，
- * 改由 {@code rotationOffset} 承载角度，来源是方块实体的 {@code getRenderAngle()}。
+ * 展示组改由 {@code rotationOffset} 承载角度，来源是方块实体的 {@code getRenderAngle()}；
+ * 输入轴则保持 Create 标准做法，由 shader 按 {@code rotationalSpeed} 与全局时间积分，
+ * 以便和相邻传动杆同相位。
  * 好处是停机时部件<b>停在原地</b>，再开机接着转，不会弹回某个固定朝向。
  *
  * <p><b>注意角度必须在 {@link #tick} 里推，不能放 {@link #update}。</b>
@@ -78,7 +86,9 @@ public class MilitaryFactoryVisual extends KineticBlockEntityVisual<MilitaryFact
                 .createInstance()
                 // 模型本身就是从底面往上伸的一小截，不需要任何朝向修正
                 // （Create 的 SHAFT_HALF 是朝南伸出的，才需要 rotateTo / partialFacingVertical）。
-                .setup(be, AXIS, 0f)
+                // setup(be) 会写入与相邻传动杆相同的位置偏移，并让 shader 按速度积分，
+                // 这样接口处的贴图相位和外部传动杆完全一致。
+                .setup(be)
                 .setPosition(getVisualPosition());
 
         spin = instancerProvider()
@@ -93,14 +103,14 @@ public class MilitaryFactoryVisual extends KineticBlockEntityVisual<MilitaryFact
         spin.setChanged();
     }
 
-    /** 每游戏刻推进角度。这是唯一的周期钩子，见类注释。 */
+    /** 每游戏刻只推进展示组角度；输入轴由 shader 积分。这是唯一的周期钩子，见类注释。 */
     @Override
     public void tick(TickableVisual.Context context)
     {
-        float angle = blockEntity.getRenderAngle();
-
-        shaft.setRotationOffset(angle);
-        spin.setRotationOffset(angle);
+        // 每刻把最新输入转速写进去，避免只依赖 update() 的同步时机；
+        // 位置偏移保持 setup() 写入的值，这样和外部传动杆始终同相位。
+        shaft.setRotationalSpeed(blockEntity.getSpeed() * RotatingInstance.SPEED_MULTIPLIER);
+        spin.setRotationOffset(blockEntity.getRenderAngle());
 
         applyColor();
 
@@ -111,17 +121,16 @@ public class MilitaryFactoryVisual extends KineticBlockEntityVisual<MilitaryFact
     /**
      * 只在被显式刷新时调用（建号、方块实体同步）。
      *
-     * <p>这里<b>不能</b>调 {@code setup(blockEntity)} —— 它会把 rotationalSpeed 和
-     * rotationOffset 一起覆盖掉，等于把我们手工驱动的角度抹平。只重写一次当前角度即可。
+     * <p>展示组<b>不能</b>调 {@code setup(blockEntity)} —— 它会把 rotationalSpeed 和
+     * rotationOffset 一起覆盖掉，等于把我们手工驱动的角度抹平；只重写当前角度。
+     * <p>输入轴则相反，就是要用 {@code setup} 重新写入速度和位置偏移，和 Create 传动杆一致。
      */
     @Override
     public void update(float partialTick)
     {
-        float angle = blockEntity.getRenderAngle();
-
-        shaft.setRotationOffset(angle)
+        shaft.setup(blockEntity)
                 .setChanged();
-        spin.setRotationOffset(angle)
+        spin.setRotationOffset(blockEntity.getRenderAngle())
                 .setChanged();
     }
 

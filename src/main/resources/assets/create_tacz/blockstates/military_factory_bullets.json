@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "create_tacz:block/military_factory_bullets"
+      "model": "create_tacz:block/military_factory_bullets/model"
     }
   }
 }
